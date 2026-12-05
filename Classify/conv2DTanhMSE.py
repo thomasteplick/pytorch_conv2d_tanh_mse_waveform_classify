@@ -48,67 +48,70 @@ class DebugPrint(nn.Module):
 class NeuralNetwork(nn.Module):
     def __init__(self, epochs, conv2dlayers):
         super().__init__()
-        self.conv2D_relu_crsEntr_stack = None
+        self.conv2D_tanh_mse_stack = None
         match conv2dlayers:
             case 1:
                 self.conv2D_tanh_mse_stack = nn.Sequential(
                     #DebugPrint("1, Size([1,32,32])"),
                     nn.Conv2d(1, 4, 5),
                     #DebugPrint("2, Size([[4,28,28])"),
-                    nn.ReLU(),
+                    nn.Tanh(),
                     #DebugPrint("3, Size([4,28,28])"),
                     nn.MaxPool2d(kernel_size=2, stride=2),
                     #DebugPrint("4, Size([4,14,14])"),
                     nn.Flatten(start_dim=0),
                     #DebugPrint("5, Size([784])"),
                     # [((32-5)+1)/2]^2 * 4 = 784
-                    nn.Linear(784, noutputs))
+                    nn.Linear(784, noutputs),
+                    nn.Tanh())
                     #DebugPrint("6, Size([4])"))
             case 2:           
                 self.conv2D_tanh_mse_stack = nn.Sequential(
                     #DebugPrint("1, Size([1,32,32])"),
                     nn.Conv2d(1, 4, 5),
                     #DebugPrint("2, Size([[4,28,28])"),
-                    nn.ReLU(),
+                    nn.Tanh(),
                     #DebugPrint("3, Size([4,28,28])"),
                     nn.MaxPool2d(kernel_size=2, stride=2),
                     #DebugPrint("4, Size([4,14,14])"),
                     nn.Conv2d(4, 8, 3),
                     #DebugPrint("5, Size([8,12,12])"),
-                    nn.ReLU(),
+                    nn.Tanh(),
                     #DebugPrint("6, Size([8,12,12])"),
                     nn.MaxPool2d(kernel_size=2, stride=2),
                     #DebugPrint("7, Size([8,6,6])"),
                     nn.Flatten(start_dim=0),
                     #DebugPrint("8, Size([288])"),
                     # [((14-3)+1)/2]^2 * 8 = 288
-                    nn.Linear(288, noutputs))
+                    nn.Linear(288, noutputs),
+                    nn.Tanh())
                     #DebugPrint("9, Size([4])"))
             case 3:
                 self.conv2D_tanh_mse_stack = nn.Sequential(
                     #DebugPrint("1, Size([1,32,32])"),
                     nn.Conv2d(1, 4, 5),
                     #DebugPrint("2, Size([[4,28,28])"),
-                    nn.ReLU(),
+                    nn.Tanh(),
                     #DebugPrint("3, Size([4,28,28])"),
                     nn.MaxPool2d(kernel_size=2, stride=2),
                     #DebugPrint("4, Size([4,14,14])"),
                     nn.Conv2d(4, 8, 3),
                     #DebugPrint("5, Size([8,12,12])"),
-                    nn.ReLU(),
+                    nn.Tanh(),
                     #DebugPrint("6, Size([8,12,12])"),
                     nn.MaxPool2d(kernel_size=2, stride=2),
                     #DebugPrint("7, Size([8,6,6])"),
                     nn.Conv2d(8, 16, 3),
                     #DebugPrint("8, Size([16,4,4])"),
-                    nn.ReLU(),
+                    nn.Tanh(),
                     #DebugPrint("9, Size([16,4,4])"),
                     nn.MaxPool2d(kernel_size=2, stride=2),
                     #[((6-3)+1)/2]^2 * 16 = 64
                     #DebugPrint("10, Size([16,2,2])"),
                     nn.Flatten(start_dim=0),
                     #DebugPrint("11, Size([64])"),
-                    nn.Linear(64, noutputs))
+                    nn.Linear(64, noutputs),
+                    nn.Tanh())
                     #DebugPrint("12, Size([8])"))
             case _:
                 print(f"{conv2dlayers} is not supported: choose (1,2,3)")
@@ -131,7 +134,7 @@ class NeuralNetwork(nn.Module):
         # sample rate = 64 samples/sec
         sr = 64.0
         # sample period in seconds
-        ts = 1.0/sr       # sample period in seconds
+        ts = 1.0/sr
         
         twoPi = 2.0*np.pi
         
@@ -149,27 +152,35 @@ class NeuralNetwork(nn.Module):
         rng = np.random.default_rng()
         
         # number of samples in an interval over which 10 sinusoids are inserted
-        nsmpintvl = nsamples//nintervals
+        nsmpintvl = nwvfmSamples//nintervals
         
         for samp in range(nsamples):
             # randomly select a waveform
             wvform = torch.randint(0, nwaveforms, (1,), dtype=torch.uint8).item()
-            target[samp] = wvform
+            # Encode the target to noutputs in (-1,1)
+            shift = 0
+            for i in range(noutputs):
+                if (wvform & 1 << shift) > 0:
+                    target[samp][i] = 1
+                else:
+                    target[samp][i] = -1
+                shift += 1
+                
             sumwvfrm = np.zeros(nwvfmSamples, dtype=np.float32)  
             
             # start and stop intervals
-            start = 0.0
+            start = 0
             stop = start + nsmpintvl
             # loop over the intervals and create the sum of sinusoids in each interval
             for invl in range(nintervals):                
                 # signal power in this interval
                 sigpwr = 0.0
                 # loop over the frequencies
-                for freq in range(nfreqs):
+                for f in range(nfreqs):
                     # get the frequency
-                    freq = waveformData[wvform][invl][2*freq]                
+                    freq = waveformData[wvform][invl][2*f]                
                     # get amplitude
-                    ampl = waveformData[wvform][invl][2*freq+1]
+                    ampl = waveformData[wvform][invl][2*f+1]
                     sigpwr += ampl*ampl
                 
                     # add the sinusoid to the sum  in the interval start:stop
@@ -197,7 +208,7 @@ class NeuralNetwork(nn.Module):
             X, y = X.to(device), y.to(device)
             # Compute prediction error
             pred=self.forward(X)
-            loss = loss_fn(pred, y.squeeze(1))
+            loss = loss_fn(pred, y.squeeze(0))
             # Backpropagation
             loss.backward()
             optimizer.step()
@@ -215,7 +226,7 @@ class NeuralNetwork(nn.Module):
                 pred = self.forward(X)
                 # loop over y tensor and determine if pred is equal,
                 # count the number of samples for each class
-                for i, target in enumerate(y):
+                for target in y:
                     # decode y and pred to the integer class
                     pwr = 1
                     # true class
@@ -226,7 +237,7 @@ class NeuralNetwork(nn.Module):
                         if target[j].item() > 0:
                             cls += pwr
                         # zero is the threshold for -1 and 1 decision
-                        if pred[i][j] > 0:
+                        if pred[j].item() > 0:
                             predcls += pwr
                         pwr *= 2
                         #print(f"{target[j].item()},{pred[i][j]} ", end='')
@@ -247,7 +258,10 @@ class NeuralNetwork(nn.Module):
         print("|{0:8s}|{1:8s}|{2:8s}|{3:8s}|".format("Wvfrm", "Count", "Correct", "%Correct"))
         print(horzBorder)
         for i, val in enumerate(self.count):
-            print("|{0:<8d}|{1:<8d}|{2:<8d}|{3:<8d}|".format(i+1, val, self.correct[i], self.correct[i]*100//val))
+            if val > 0:
+                print("|{0:<8d}|{1:<8d}|{2:<8d}|{3:<8d}|".format(i+1, val, self.correct[i], self.correct[i]*100//val))
+            else:
+                print("|{0:<8d}|{1:<8d}|{2:<8d}|{3:<8d}|".format(i+1, val, self.correct[i], 0))               
             print(horzBorder)
             ttlCount += val
             ttlCorrect += self.correct[i]
@@ -286,16 +300,16 @@ class NeuralNetwork(nn.Module):
             fcAmpl = 0.0
             fcAmplMax = 0.0
             # start and stop intervals
-            start = 0.0
+            start = 0
             stop = start + nsmpintvl
             # loop over the intervals and create the sum of sinusoids in each interval
             for invl in range(nintervals):
                 # loop over the frequencies
-                for freq in range(nfreqs):
+                for f in range(nfreqs):
                     # get the frequency
-                    freq = waveformData[wvform][invl][2*freq]                
+                    freq = waveformData[wvform][invl][2*f]                
                     # get amplitude
-                    ampl = waveformData[wvform][invl][2*freq+1]
+                    ampl = waveformData[wvform][invl][2*f+1]
                 
                     # add the sinusoid to the sum  in the interval start:stop
                     sumwvfrm[start:stop] += ampl*np.sin(twoPi*freq*t[start:stop])
@@ -313,7 +327,7 @@ class NeuralNetwork(nn.Module):
             write(filename=f"data\\waveform{wvform}.wav", rate=sr, data=ampmod)
         
         
-    def  plotWaveformSTFT(self, waveformData, nsamples):
+    def  plotWaveformSTFT(self, waveformData):
         # plot the images of the STFT of the waveforms using matplotlib subplots(2,2)
         # plot the time domain of the waveforms
         # show colormaps of the images
@@ -338,24 +352,26 @@ class NeuralNetwork(nn.Module):
         nwvfmSamples = block + (block//2 - 1)*hopTime
         t = np.arange(nwvfmSamples) * ts
         # number of samples in an interval over which 10 sinusoids are inserted
-        nsmpintvl = nsamples//nintervals
+        nsmpintvl = nwvfmSamples//nintervals
+        
         fig, axs = plt.subplots(nrows=4, ncols=2, layout="constrained", figsize=(9.0, 9.5))
         _, axs_t = plt.subplots(nrows=4, ncols=2, layout="constrained", figsize=(9.0, 9.5), sharex='all', sharey='all')
         axs = axs.flatten()
         axs_t = axs_t.flatten()
+        
         for wvform in range(nwaveforms):
             sumwvfrm = np.zeros(nwvfmSamples, dtype=np.float32)  
             # start and stop intervals
-            start = 0.0
+            start = 0
             stop = start + nsmpintvl
             # loop over the intervals and create the sum of sinusoids in each interval
             for invl in range(nintervals):                
                 # loop over the frequencies
-                for freq in range(nfreqs):
+                for f in range(nfreqs):
                     # get the frequency
-                    freq = waveformData[wvform][invl][2*freq]                
+                    freq = waveformData[wvform][invl][2*f]                
                     # get amplitude
-                    ampl = waveformData[wvform][invl][2*freq+1]
+                    ampl = waveformData[wvform][invl][2*f+1]
                 
                     # add the sinusoid to the sum  in the interval start:stop
                     sumwvfrm[start:stop] += ampl*np.sin(twoPi*freq*t[start:stop])
@@ -363,7 +379,7 @@ class NeuralNetwork(nn.Module):
                 stop += nsmpintvl             
             
             # time domain plots of waveforms
-            axs_t[wvform].plot(t, sumwvfrm[start:stop], linewidth=lnwid, linestyle=lnsty)        
+            axs_t[wvform].plot(t, sumwvfrm, linewidth=lnwid, linestyle=lnsty)        
             axs_t[wvform].set_xlabel('time (sec)')
             axs_t[wvform].set_ylabel('Amplitude')
             axs_t[wvform].set_title(f"Waveform {wvform+1}")
@@ -438,7 +454,7 @@ def runConv2DTanhMSE():
     # image dimension of STFT
     imgdim = 32
     
-    conv2DReLUcrossEntropyModel = "data\\conv2DtanhMSE.pth"
+    conv2DTanhMSEModel = "data\\conv2DtanhMSE.pth"
     waveformDataFile = "data\\waveformData.txt"
      
     # save frequency and amplitude -> 2*nfreqs      
@@ -478,13 +494,13 @@ def runConv2DTanhMSE():
                         waveformData[wvform][invl][2*freq+1] = torch.randint(amplo, amphi, (1,), dtype = torch.uint8).item()
                                      
                         # Save the waveform data 
-                        print(f"{waveformData[wvform][invl][2*freq]}", file=fout, end='')
+                        print(f"{waveformData[wvform][invl][2*freq]} ", file=fout, end='')
                         print(f"{waveformData[wvform][invl][2*freq+1]} ", file=fout, end='')
                 print(file=fout)
                             
     # Input data and the target tensors comprise the samples used to train the ANN
     input_data = torch.empty(nsamples, imgdim, imgdim, dtype=torch.float32)
-    target = torch.empty(nsamples, 1, dtype=torch.uint8)
+    target = torch.empty(nsamples, noutputs, dtype=torch.int8)
     
     # create the ANN
     model = NeuralNetwork(epochs, convolution2D_layers).to(device)
@@ -498,18 +514,18 @@ def runConv2DTanhMSE():
     # find max in the input_data
     maxData = torch.max(torch.abs(input_data)).item()
     # Create dataset from sample tensors, normalize the input_data to (0,1]
-    dataset = data.TensorDataset(input_data/maxData, target)
+    dataset = data.TensorDataset(2.0*(input_data/maxData-0.5), target)
     # Create dataloader from dataset
     dataloader = data.DataLoader(dataset, batch_size=batch_size, shuffle=True)
     
     # Display the waveform's STFT (spectrogram) using matplotlib
     print("Display the waveform's STFT (spectrogram), no additive white Gaussian noise")
-    model.plotWaveformSTFT(waveformData, nsamples)
+    model.plotWaveformSTFT(waveformData)
     
     # Create AM DSB signal using 1000 Hz center frequency, save WAV file
     model.createAmWav(waveformData)
        
-    loss_fn = nn.CrossEntropyLoss()
+    loss_fn = nn.MSELoss()
     optimizer = torch.optim.SGD(model.parameters(), lr=learning_rate, momentum=momentum)
 
     trainbegin = datetime.now()   
@@ -524,12 +540,12 @@ def runConv2DTanhMSE():
     print(f"\nDone training: {trainend}")
     print(f"Elapsed time: {elapsedtime}")
 
-    # Display Cross Entropy Loss using matplotlib
-    print("Display the Cross Entropy Loss")
+    # Display Mean Square Error using matplotlib
+    print("Display the Mean Square Error Loss")
     model.plotLearningCurve()
     
-    torch.save(model.state_dict(), conv2DReLUcrossEntropyModel)
-    print("Saved PyTorch Model State to %s" % conv2DReLUcrossEntropyModel)
+    torch.save(model.state_dict(), conv2DTanhMSEModel)
+    print("Saved PyTorch Model State to %s" % conv2DTanhMSEModel)
                 
     # Test the model using different samples
     
@@ -539,7 +555,7 @@ def runConv2DTanhMSE():
     # find max in the input_data
     maxData = torch.max(torch.abs(input_data)).item()         
     # Create dataset from sample tensors, normalize the input_data to (0,1]
-    dataset = data.TensorDataset(input_data/maxData, target)
+    dataset = data.TensorDataset(2.0*(input_data/maxData-0.5), target)
     # Create dataloader from dataset
     dataloader = data.DataLoader(dataset, batch_size=batch_size, shuffle=True)    
     
