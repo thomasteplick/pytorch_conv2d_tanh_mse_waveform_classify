@@ -408,7 +408,7 @@ class NeuralNetwork(nn.Module):
         lnsty = "solid"
         ax.plot(x, y, linewidth=lnwid, linestyle=lnsty)        
         ax.set_xlabel('Epoch')
-        ax.set_ylabel('Cross Entropy Loss')
+        ax.set_ylabel('Mean-Square Error Loss')
         ax.set_title('Learning Curve')
         plt.show(block=True)          
                                           
