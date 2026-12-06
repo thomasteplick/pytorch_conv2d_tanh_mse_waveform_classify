@@ -34,44 +34,187 @@ This program uses PyTorch (without a GPU or CUDA), Python 3.13, SciPy, Matplotli
 <img width="756" height="254" alt="PytorchConv2DTanhMSE2layer" src="https://github.com/user-attachments/assets/7d7e32bb-4710-4078-b894-18a4f13648b8" />
 <img width="580" height="254" alt="PytorchConv2DTanhMSE1layer" src="https://github.com/user-attachments/assets/4a1d5961-f14a-43ef-8186-048c0001522c" />
 <pre>
+C:\Users\Thoma\eclipse-workspace\PyTorchWaveformClassifyTanhMSE\Classify>conv2DTanhMSE.py -h
+usage: conv2DTanhMSE [-h] {100,200,500,1000,2000,5000,10000} {1} {0.001,0.002,0.01,0.02} {0.5,0.6,0.7,0.8,0.9} {1,2,3} {5,10,15,20}
+
+Convolution Neural Network (Tanh, Mean Square Error Loss) for waveform classification using PyTorch
+
+positional arguments:
+  {100,200,500,1000,2000,5000,10000}
+                        the number of epochs for training and testing
+  {1}                   the batch size for training and testing
+  {0.001,0.002,0.01,0.02}
+                        learning rate hyperparameter for training
+  {0.5,0.6,0.7,0.8,0.9}
+                        momentum hyperparameter for training
+  {1,2,3}               number of convolution 2D layers
+  {5,10,15,20}          signal-to-noise ratio using gaussian noise
+
+options:
+  -h, --help            show this help message and exit  
 </pre>
 
 <h4>Waveform Time Domain Plots, 10 sinusoids, 64 samples/sec</h4>
+<img width="898" height="1025" alt="image" src="https://github.com/user-attachments/assets/9a49002d-7ad8-48c4-a528-8458823e10c5" />
 <h4>Waveform Short-Time Fourier Transform (STFT), 64 samples/sec</h4>
-
+<img width="892" height="1017" alt="image" src="https://github.com/user-attachments/assets/99120d61-8c12-497e-8e3f-d58eafe848e5" />
 <pre>
+C:\Users\Thoma\eclipse-workspace\PyTorchWaveformClassifyTanhMSE\Classify>conv2DTanhMSE.py 100 1 .001 .5 3 10
+Using cpu device
+Model: NeuralNetwork(
+  (conv2D_tanh_mse_stack): Sequential(
+    (0): Conv2d(1, 4, kernel_size=(5, 5), stride=(1, 1))
+    (1): Tanh()
+    (2): MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)
+    (3): Conv2d(4, 8, kernel_size=(3, 3), stride=(1, 1))
+    (4): Tanh()
+    (5): MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)
+    (6): Conv2d(8, 16, kernel_size=(3, 3), stride=(1, 1))
+    (7): Tanh()
+    (8): MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)
+    (9): Flatten(start_dim=0, end_dim=-1)
+    (10): Linear(in_features=64, out_features=3, bias=True)
+    (11): Tanh()
+  )
+)
+Display the waveform's STFT (spectrogram), no additive white Gaussian noise
+Begin training the model: 2026-12-06 15:55:38.216912
+**************************************************
+**************************************************
+
+Done training: 2026-12-06 15:56:08.377061
+Elapsed time: 0:00:30.160149
+Display the Mean Square Error Loss
+Saved PyTorch Model State to data\conv2DtanhMSE.pth
+Begin testing the model: 2026-12-06 15:57:35.087693
+
+Done testing.  2026-12-06 15:57:35.142842
+Elapsed time: 0:00:00.055149 Test Results:
+|--------|--------|--------|--------|
+|Waveform|Count   |Correct |%Correct|
+|--------|--------|--------|--------|
+|1       |13      |13      |100     |
+|--------|--------|--------|--------|
+|2       |24      |24      |100     |
+|--------|--------|--------|--------|
+|3       |4       |4       |100     |
+|--------|--------|--------|--------|
+|4       |15      |15      |100     |
+|--------|--------|--------|--------|
+|5       |10      |10      |100     |
+|--------|--------|--------|--------|
+|6       |15      |15      |100     |
+|--------|--------|--------|--------|
+|7       |16      |16      |100     |
+|--------|--------|--------|--------|
+|8       |3       |3       |100     |
+|--------|--------|--------|--------|
+|Totals  |100     |100     |100     |
+|--------|--------|--------|--------|
 </pre>
-
-<h4>Lerning Curve, Three Convolutional 2D layers, SNR=10dB, Three Pooling layers, One fully-connected Linear Layer</h4>
-
+<h4>Learning Curve, Three Convolutional 2D layers, SNR=10dB, Three Pooling layers, One fully-connected Linear Layer</h4>
+<img width="633" height="550" alt="image" src="https://github.com/user-attachments/assets/bf550b00-cedb-4d49-9eda-7d5f35fda915" />
 <pre>
+C:\Users\Thoma\eclipse-workspace\PyTorchWaveformClassifyTanhMSE\Classify>conv2DTanhMSE.py 100 1 .001 .5 2 10
+Using cpu device
+Model: NeuralNetwork(
+  (conv2D_tanh_mse_stack): Sequential(
+    (0): Conv2d(1, 4, kernel_size=(5, 5), stride=(1, 1))
+    (1): Tanh()
+    (2): MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)
+    (3): Conv2d(4, 8, kernel_size=(3, 3), stride=(1, 1))
+    (4): Tanh()
+    (5): MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)
+    (6): Flatten(start_dim=0, end_dim=-1)
+    (7): Linear(in_features=288, out_features=3, bias=True)
+    (8): Tanh()
+  )
+)
+Display the waveform's STFT (spectrogram), no additive white Gaussian noise
+Begin training the model: 2026-12-06 16:00:25.603302
+**************************************************
+**************************************************
+
+Done training: 2026-12-06 16:01:00.633788
+Elapsed time: 0:00:35.030486
+Display the Mean Square Error Loss
+Saved PyTorch Model State to data\conv2DtanhMSE.pth
+Begin testing the model: 2026-12-06 16:01:43.952119
+
+Done testing.  2026-12-06 16:01:44.025330
+Elapsed time: 0:00:00.073211 Test Results:
+|--------|--------|--------|--------|
+|Waveform|Count   |Correct |%Correct|
+|--------|--------|--------|--------|
+|1       |14      |14      |100     |
+|--------|--------|--------|--------|
+|2       |11      |11      |100     |
+|--------|--------|--------|--------|
+|3       |12      |12      |100     |
+|--------|--------|--------|--------|
+|4       |11      |11      |100     |
+|--------|--------|--------|--------|
+|5       |16      |16      |100     |
+|--------|--------|--------|--------|
+|6       |15      |15      |100     |
+|--------|--------|--------|--------|
+|7       |10      |10      |100     |
+|--------|--------|--------|--------|
+|8       |11      |11      |100     |
+|--------|--------|--------|--------|
+|Totals  |100     |100     |100     |
+|--------|--------|--------|--------|  
 </pre>
 
 <h4>Learning Curve, Two Convolutional 2D layers, SNR=10dB, Two Pooling layers, One fully-connected Linear Layer</h4>
-
+<img width="635" height="550" alt="image" src="https://github.com/user-attachments/assets/25f8c8b1-885a-4982-9274-be77677018c6" />
 <pre>
-</pre>
+C:\Users\Thoma\eclipse-workspace\PyTorchWaveformClassifyTanhMSE\Classify>conv2DTanhMSE.py 100 1 .001 .5 1 10
+Using cpu device
+Model: NeuralNetwork(
+  (conv2D_tanh_mse_stack): Sequential(
+    (0): Conv2d(1, 4, kernel_size=(5, 5), stride=(1, 1))
+    (1): Tanh()
+    (2): MaxPool2d(kernel_size=2, stride=2, padding=0, dilation=1, ceil_mode=False)
+    (3): Flatten(start_dim=0, end_dim=-1)
+    (4): Linear(in_features=784, out_features=3, bias=True)
+    (5): Tanh()
+  )
+)
+Display the waveform's STFT (spectrogram), no additive white Gaussian noise
+Begin training the model: 2026-12-06 16:04:46.034406
+**************************************************
+**************************************************
 
+Done training: 2026-12-06 16:05:03.561019
+Elapsed time: 0:00:17.526613
+Display the Mean Square Error Loss
+Saved PyTorch Model State to data\conv2DtanhMSE.pth
+Begin testing the model: 2026-12-06 16:05:41.658307
+
+Done testing.  2026-12-06 16:05:41.726050
+Elapsed time: 0:00:00.067743 Test Results:
+|--------|--------|--------|--------|
+|Waveform|Count   |Correct |%Correct|
+|--------|--------|--------|--------|
+|1       |11      |11      |100     |
+|--------|--------|--------|--------|
+|2       |13      |13      |100     |
+|--------|--------|--------|--------|
+|3       |16      |16      |100     |
+|--------|--------|--------|--------|
+|4       |12      |12      |100     |
+|--------|--------|--------|--------|
+|5       |10      |10      |100     |
+|--------|--------|--------|--------|
+|6       |13      |13      |100     |
+|--------|--------|--------|--------|
+|7       |14      |14      |100     |
+|--------|--------|--------|--------|
+|8       |11      |11      |100     |
+|--------|--------|--------|--------|
+|Totals  |100     |100     |100     |
+|--------|--------|--------|--------|  
+</pre>
 <h4>Learning Curve, One Convolutional 2D layer, SNR=10dB, One Pooling layer, One fully-connected Linear Layer</h4>
-
-
-<pre>
-</pre>
-
-<h4>Waveform Time Domain Plots, 10 sinusoids, 64 samples/sec</h4>
-<h4>Waveform Short-Time Fourier Transform (STFT), 64 samples/sec</h4>
-
-<pre>
-</pre>
-
-<h4>Lerning Curve, Three Convolutional 2D layers, SNR=10dB, Three Pooling layers, One fully-connected Linear Layer</h4>
-
-<pre>
-</pre>
-
-<h4>Learning Curve, Two Convolutional 2D layers, SNR=10dB, Two Pooling layers, One fully-connected Linear Layer</h4>
-
-<pre>
-</pre>
-
-<h4>Learning Curve, One Convolutional 2D layer, SNR=10dB, One Pooling layer, One fully-connected Linear Layer</h4>
+<img width="636" height="551" alt="image" src="https://github.com/user-attachments/assets/3a42534f-0025-495d-b99a-e4f938a16e7c" />
