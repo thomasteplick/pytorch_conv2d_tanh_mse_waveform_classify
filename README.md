@@ -1,7 +1,7 @@
 
 <h3>PyTorch Neural Network Classification using Convolutional 2D Layers, Tanh Activation Functions, Pooling, Stochastic Gradient Descent (SGD), and Mean-Square Error Loss</h3>
 <p>
-This program classifies eight multi-sinusoid waveforms.  Each waveform has ten sinsuoids of different frequency and amplitude.  Each waveform is about two seconds in duration and
+This program classifies eight multi-sinusoid waveforms.  Each waveform has ten sinsuoids of different frequency (5Hz to 25Hz) and amplitude.  Each waveform is about two seconds in duration and
 consists of seven 18-sample intervals producing 126 samples in a waveform.  Each interval has a different set of ten sinusoids.
 This summation of sinuoids is used as the input to a Short-Time Fourier Transform (STFT) implemented with the FFT algorithm.  The sample rate of the 
 waveforms is 64 samples/sec producing the Nyquist frequency of 32 Hz.  There are 32 time-slices of the waveforms using a hop interval of 2 samples (1/32 sec).  The 64 samples of 
@@ -25,7 +25,9 @@ done under the covers; the library handles all the details.  The user can set th
 <img width="603" height="65" alt="image" src="https://github.com/user-attachments/assets/d253fbc4-bfab-4fb9-96ad-f243c9d58039" />
 <p>
 The architecture consists of the 32x32 input image, 1-3 2D convolutional layers using 3x3 and 5x5 kernels, Tanh, Max Pooling layers using 2x2 subsample, flattening the last layer of Feature Maps
-to a linear array, a fully-connected Linear layer, and the size 3 output layer.  The three different size convolutional layers are illustrated in the diagrams below.
+to a linear array, a fully-connected Linear layer, and the size 3 output layer.  The three different size convolutional layers are illustrated in the diagrams below.  Since the waveform frequencies
+are too low to be heard, a 1000 Hz sinusoid was modulated by the waveforms producing a double sideband AM waveform.  It was sampled at 4096 samples/sec for two seconds and saved as a WAV file.
+These files can be heard on a Media Player.
 </p>
 <p>
 This program uses PyTorch (without a GPU or CUDA), Python 3.13, SciPy, Matplotlib, and NumPy.
