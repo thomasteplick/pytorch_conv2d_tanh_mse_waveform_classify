@@ -13,7 +13,8 @@ normalized by dividing the input by the maximum of the 32x32 image, subtracting 
 The target or label is encoded to three outputs with class1 = (-1,-1,-1), class2 = (-1,-1,1), class3 = (-1,1,-1), ..., and class8 = (1,1,1).  This corresponds to the 
 the limits of the hyperbolic tangent function, tanh(x), which has limits of -1 and 1 and is linear near 0.   It is also has a derivative which is a requirement for backpropagation.
 The user can specify 1, 2, or 3 convolutional layers.  So the input samples consist of a 32x32 image of the STFT and the 
-triple-output of values in (-1,1) encoded target.  The user can specifiy the number of epochs.  The batch size is fixed at one.  The user can also specify the learning rate and momentum hyperparameters.
+triple-output of values in (-1,1) encoded target.  The user can specifiy the number of epochs.  The batch size choices are [1, 2, 10, 16, 32, 64].
+The user can also specify the learning rate and momentum hyperparameters.
 After the network is trained, the Mean Square Error Loss per epoch is displayed.  The testing phase follows the training.  A different set of samples is presented to
 the neural network.  The number of sample inputs for each class and the number of correct decisions is recorded.  The test results for each class and the totals 
 are shown in a table.  The activation function used for each feature map layer is the hyperbolic tangent function, tanh(x).  The Mean-square Error Loss function is used to determine
