@@ -59,12 +59,13 @@ class NeuralNetwork(nn.Module):
                     #DebugPrint("3, Size([4,28,28])"),
                     nn.MaxPool2d(kernel_size=2, stride=2),
                     #DebugPrint("4, Size([4,14,14])"),
-                    nn.Flatten(start_dim=0),
+                    nn.Flatten(start_dim=1),
                     #DebugPrint("5, Size([784])"),
                     # [((32-5)+1)/2]^2 * 4 = 784
                     nn.Linear(784, noutputs),
+                    #DebugPrint("6, Size([784,3])"),
                     nn.Tanh())
-                    #DebugPrint("6, Size([4])"))
+                    #DebugPrint("7, Size([3])"))
             case 2:           
                 self.conv2D_tanh_mse_stack = nn.Sequential(
                     #DebugPrint("1, Size([1,32,32])"),
@@ -80,12 +81,13 @@ class NeuralNetwork(nn.Module):
                     #DebugPrint("6, Size([8,12,12])"),
                     nn.MaxPool2d(kernel_size=2, stride=2),
                     #DebugPrint("7, Size([8,6,6])"),
-                    nn.Flatten(start_dim=0),
+                    nn.Flatten(start_dim=1),
                     #DebugPrint("8, Size([288])"),
                     # [((14-3)+1)/2]^2 * 8 = 288
                     nn.Linear(288, noutputs),
+                    #Debug.Print("9, Size([288,3])"),
                     nn.Tanh())
-                    #DebugPrint("9, Size([4])"))
+                    #DebugPrint("10, Size([3])"))
             case 3:
                 self.conv2D_tanh_mse_stack = nn.Sequential(
                     #DebugPrint("1, Size([1,32,32])"),
@@ -106,13 +108,14 @@ class NeuralNetwork(nn.Module):
                     nn.Tanh(),
                     #DebugPrint("9, Size([16,4,4])"),
                     nn.MaxPool2d(kernel_size=2, stride=2),
-                    #[((6-3)+1)/2]^2 * 16 = 64
+                    #([(6-3)+1)/2]^2 * 16 = 64
                     #DebugPrint("10, Size([16,2,2])"),
-                    nn.Flatten(start_dim=0),
+                    nn.Flatten(start_dim=1),
                     #DebugPrint("11, Size([64])"),
                     nn.Linear(64, noutputs),
+                    #DebugPrint("12, Size([64,3])"),
                     nn.Tanh())
-                    #DebugPrint("12, Size([8])"))
+                    #DebugPrint("13, Size([3])"))
             case _:
                 print(f"{conv2dlayers} is not supported: choose (1,2,3)")
         self.loss = torch.zeros(epochs, dtype=torch.float32)
@@ -197,7 +200,7 @@ class NeuralNetwork(nn.Module):
             # Perform the STFT on this waveform + AWGN and assign it to input_data
             SFT = signal.ShortTimeFFT(win, hop=hopTime, fs=sr, mfft=block, scale_to='magnitude')
             aStft = abs(SFT.stft(sumwvfrm))
-            input_data[samp] = torch.from_numpy(aStft[0:imgdim,31:31+imgdim])
+            input_data[samp, 0] = torch.from_numpy(aStft[0:imgdim,31:31+imgdim])
                 
                 
     def train_(self, dataloader, loss_fn, optimizer, device, epoch):
@@ -208,7 +211,8 @@ class NeuralNetwork(nn.Module):
             X, y = X.to(device), y.to(device)
             # Compute prediction error
             pred=self.forward(X)
-            loss = loss_fn(pred, y.squeeze(0))
+            #print(f"pred.shape={pred.shape}, y.squeeze(1)={y.squeeze(1).shape}")
+            loss = loss_fn(pred, y)
             # Backpropagation
             loss.backward()
             optimizer.step()
@@ -226,7 +230,7 @@ class NeuralNetwork(nn.Module):
                 pred = self.forward(X)
                 # loop over y tensor and determine if pred is equal,
                 # count the number of samples for each class
-                for target in y:
+                for i, target in enumerate(y):
                     # decode y and pred to the integer class
                     pwr = 1
                     # true class
@@ -237,7 +241,7 @@ class NeuralNetwork(nn.Module):
                         if target[j].item() > 0:
                             cls += pwr
                         # zero is the threshold for -1 and 1 decision
-                        if pred[j].item() > 0:
+                        if pred[i][j].item() > 0:
                             predcls += pwr
                         pwr *= 2
                         #print(f"{target[j].item()},{pred[i][j]} ", end='')
@@ -417,7 +421,7 @@ def runConv2DTanhMSE():
     parser = argparse.ArgumentParser(prog='conv2DTanhMSE', description="Convolution Neural Network (Tanh, Mean Square Error Loss) for waveform classification using PyTorch")
     parser.add_argument('epochs', type=int, choices=[100, 200, 500, 1000, 2000, 5000, 10000], help="the number of epochs for training and testing")
     #parser.add_argument('batch_size', type=int, choices=[1, 2, 10, 16, 32, 64], help="the batch size for training and testing")
-    parser.add_argument('batch_size', type=int, choices=[1], help="the batch size for training and testing")
+    parser.add_argument('batch_size', type=int, choices=[1, 2, 10, 16, 32, 64], help="the batch size for training and testing")
     parser.add_argument('learning_rate', type=float, choices=[.001, .002, .01, .02], help="learning rate hyperparameter for training")
     parser.add_argument('momentum', type=float, choices=[.5, .6, .7, .8, .9], help="momentum hyperparameter for training")
     parser.add_argument('convolution2Dlayers', type=int, choices=[1,2,3], help="number of convolution 2D layers")
@@ -499,7 +503,7 @@ def runConv2DTanhMSE():
                 print(file=fout)
                             
     # Input data and the target tensors comprise the samples used to train the ANN
-    input_data = torch.empty(nsamples, imgdim, imgdim, dtype=torch.float32)
+    input_data = torch.empty(nsamples, 1, imgdim, imgdim, dtype=torch.float32)
     target = torch.empty(nsamples, noutputs, dtype=torch.int8)
     
     # create the ANN
