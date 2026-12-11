@@ -23,7 +23,7 @@ Differential Calculus.  PyTorch handles all this transparently to the user with 
 differences between the predicted output and the  encoded 3-output target.  Again this is 
 done under the covers; the library handles all the details.  The user can set the signal-to-noise ratio (SNR) to one of four values.  The SNR is calculated as
 </p>
-<img width="603" height="65" alt="image" src="https://github.com/user-attachments/assets/d253fbc4-bfab-4fb9-96ad-f243c9d58039" />
+<img width="618" height="67" alt="image" src="https://github.com/user-attachments/assets/9a41d109-4c4f-48b1-b01f-f66ee3e8c66c" />
 <p>
 The architecture consists of the 32x32 input image, 1-3 2D convolutional layers using 3x3 and 5x5 kernels, Tanh, Max Pooling layers using 2x2 subsample, flattening the last layer of Feature Maps
 to a linear array, a fully-connected Linear layer, and the size 3 output layer.  The three different size convolutional layers are illustrated in the diagrams below.  Since the waveform frequencies
