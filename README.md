@@ -45,7 +45,7 @@ Convolution Neural Network (Tanh, Mean Square Error Loss) for waveform classific
 positional arguments:
   {100,200,500,1000,2000,5000,10000}
                         the number of epochs for training and testing
-  {[1, 2, 10, 16, 32, 64]}                   the batch size for training and testing
+  {1, 2, 10, 16, 32, 64}                   the batch size for training and testing
   {0.001,0.002,0.01,0.02}
                         learning rate hyperparameter for training
   {0.5,0.6,0.7,0.8,0.9}
